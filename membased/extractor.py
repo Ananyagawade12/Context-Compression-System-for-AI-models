@@ -22,12 +22,14 @@ Format EXACTLY like this:
 
 Rules:
 - Each item MUST be a STRING (not object)
+- facts: Declarative statements or information the user provides (e.g., "I am a solo traveler")
+- tasks: Instructions, actions, or questions the user wants you to perform/answer (e.g., "suggest an itinerary", convert "is Rome safe?" to "find safety of Rome")
+- constraints: Preferences, restrictions, or limitations (e.g., "under $2500", "no meat")
 - No nested JSON
-- No explanations
-- No extra text
-- No examples
+- No explanations or extra text
 - Output must start with {{ and end with }}
-
+- If input has no relevant items for a field, use an empty list []
+- Extract only from the input; do not infer or add external knowledge
 Input:
 {user_input}
 """

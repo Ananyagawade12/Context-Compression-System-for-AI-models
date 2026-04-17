@@ -7,6 +7,12 @@ class MemoryRetriever:
         """
         self.embed_fn = embed_fn
 
+    def _episodic_list(self, memory: dict):
+        episodic = memory.get("episodic", [])
+        if isinstance(episodic, dict):
+            episodic = episodic.get("events", [])
+        return episodic or []
+
     def cosine_sim(self, a, b):
         return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-8)
 
@@ -34,7 +40,9 @@ class MemoryRetriever:
         context["semantic"] = top_semantic
 
         # 3. Episodic → rank summaries
-        episodic_summaries = [e["summary"] for e in memory["episodic"]]
+        episodic_entries = self._episodic_list(memory)
+        episodic_summaries = [e["summary"] for e in episodic_entries if isinstance(e, dict) and e.get("summary")]
+
         top_episodic = self.rank_items(query, episodic_summaries)[:3]
         context["episodic"] = top_episodic
 
