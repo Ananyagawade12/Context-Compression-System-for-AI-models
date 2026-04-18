@@ -33,7 +33,7 @@ def local_llm(prompt: str) -> str:
         )
 
         result = response.text.strip()
-        print("\n--- RAW MODEL OUTPUT ---\n", result)
+        #print("\n--- RAW MODEL OUTPUT ---\n", result)
 
         # Extract JSON safely
         match = re.search(r'\{[\s\S]*?\}', result)
@@ -114,8 +114,8 @@ def generate_answer(query: str, context: dict) -> str:
 
     limited_context = limit_context(formatted_context, MAX_TOKENS)
 
-    print("\n--- FINAL CONTEXT SENT TO MODEL  ---\n")
-    print(limited_context)
+    #print("\n--- FINAL CONTEXT SENT TO MODEL  ---\n")
+    #print(limited_context)
 
 
     prompt = f"""
@@ -169,6 +169,10 @@ def count_tokens(text: str) -> int:
    
     return len(tokenizer.encode(text, truncation=True))
 
+
+# Initialize raw history
+raw_history = ""
+
 while True:
     user_input = input("User: ").strip()
 
@@ -185,12 +189,21 @@ while True:
 
     # 2. Retrieve relevant memory
     context = manager.get_context(user_input)
-    print("context:", context)
+    #print("context:", context)
+    '''
     for key, value in context.items():
         print(f"\n{key.upper()}:")
         print(value)
-
+    '''
     answer = generate_answer(user_input, context)
+
+    # Add user input and model response to raw history
+    raw_history += f"User: {user_input}\nBot: {answer}\n"
+    # Count tokens in raw history
+    raw_history_tokens = count_tokens(raw_history)
+
+    # 4. Process and store the response summary in short-term memory
+    manager.process_and_store_response(answer)
 
     # Count tokens
     combined_memory = " ".join(
@@ -200,7 +213,7 @@ while True:
             if key in memory and memory[key]  # Check if key exists and is not empty
         ]
     )
-    original_tokens = count_tokens(combined_memory)
+    #original_tokens = count_tokens(combined_memory)
 
     # Combine context into a single string for token counting
     combined_context = " ".join(
@@ -210,11 +223,11 @@ while True:
     compressed_tokens = count_tokens(combined_context)
     limited_context = count_tokens(limit_context(combined_context, MAX_TOKENS))
     # Calculate compression ratio and token reduction
-    compression_ratio = limited_context / original_tokens if original_tokens > 0 else 0
-    token_reduction = (1 - compression_ratio) * 100 if original_tokens > 0 else 0
+    compression_ratio = limited_context / raw_history_tokens if raw_history_tokens > 0 else 0
+    token_reduction = (1 - compression_ratio) * 100 if raw_history_tokens > 0 else 0
 
     # Display the results
-    print(f"Original Tokens: {original_tokens}")
+    print(f"Original Tokens: {raw_history_tokens}")
     print(f"Compressed Tokens: {compressed_tokens}")
     print(f"Compression Ratio: {compression_ratio:.2f}")
     print(f"Token Reduction: {token_reduction:.2f}%")
