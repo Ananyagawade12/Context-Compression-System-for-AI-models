@@ -36,14 +36,14 @@ class MemoryRetriever:
 
         # 2. Semantic → rank facts
         semantic_items = memory["semantic"]["facts"] + memory["semantic"]["constraints"]
-        top_semantic = self.rank_items(query, semantic_items)[:5]
+        top_semantic = self.rank_items(query, semantic_items)[:8]
         context["semantic"] = top_semantic
 
         # 3. Episodic → rank summaries
         episodic_entries = self._episodic_list(memory)
         episodic_summaries = [e["summary"] for e in episodic_entries if isinstance(e, dict) and e.get("summary")]
 
-        top_episodic = self.rank_items(query, episodic_summaries)[:3]
+        top_episodic = self.rank_items(query, episodic_summaries)[:6]
         context["episodic"] = top_episodic
 
         # 4. Pattern → always include (small anyway)

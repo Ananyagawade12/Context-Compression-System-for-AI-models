@@ -74,7 +74,20 @@ class MemoryStore:
         self.memory.short_term.recent_turns = self.memory.short_term.recent_turns[-self.MAX_SHORT_TERM :]
 
     def _update_episodic(self, normalized_input: str, extracted: dict):
-        summary = self._build_event_summary(extracted)
+        """
+        Update episodic memory with situational or time-bound information.
+        Only tasks and situational constraints are added to episodic memory.
+        """
+        tasks = extracted.get("tasks", [])
+        constraints = extracted.get("constraints", [])
+
+        # Build a summary for episodic memory
+        summary_parts = []
+        if tasks:
+            summary_parts.append(f"tasks: {'; '.join(normalize_text(task) for task in tasks)}")
+
+        summary = " | ".join(summary_parts).strip()
+
         if summary and not self._is_duplicate_event(summary):
             self.memory.episodic.events.append({
                 "input": normalized_input,
@@ -83,11 +96,17 @@ class MemoryStore:
             })
 
     def _update_semantic(self, extracted: dict):
+        """
+        Update semantic memory with timeless, general information.
+        Only facts and general constraints are added to semantic memory.
+        """
+        # Add facts to semantic memory
         for fact in extracted.get("facts", []):
             normalized_fact = normalize_text(fact)
             if normalized_fact and normalized_fact not in self.memory.semantic.facts:
                 self.memory.semantic.facts.append(normalized_fact)
 
+        # Add general constraints to semantic memory
         for constraint in extracted.get("constraints", []):
             normalized_constraint = normalize_text(constraint)
             if normalized_constraint and normalized_constraint not in self.memory.semantic.constraints:

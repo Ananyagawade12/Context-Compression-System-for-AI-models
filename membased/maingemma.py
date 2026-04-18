@@ -5,6 +5,7 @@ import json
 import re
 import sys
 import io
+import os
 from google import genai
 from transformers import AutoTokenizer, AutoModel
 import torch 
@@ -12,10 +13,13 @@ import torch
 # Fix Windows Unicode issue
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
-# -------------------------
-# Gemini client setup
-# -------------------------
-API_KEY = ""
+from dotenv import load_dotenv
+
+load_dotenv()
+
+API_KEY = os.getenv("GEMINI_API_KEY")
+if not API_KEY:
+    raise ValueError("GEMINI_API_KEY environment variable is not set")
 client = genai.Client(api_key=API_KEY)
 
 # -------------------------

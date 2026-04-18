@@ -24,7 +24,7 @@ Rules:
 - Each item MUST be a STRING (not object)
 - facts: Declarative statements or information about the user provides (e.g., "i am a student" convert to "user is a student"). Dont put tasks/actions here.
 - tasks: Instructions, actions, questions the user wants you to perform/answer (e.g., "suggest an itinerary", convert "is Rome safe?" to "find safety of Rome")
-- constraints: Preferences, restrictions, or limitations (e.g., "under $2500", "no meat")
+- constraints: Preferences, restrictions, or limitations (e.g., "under $2500", "vegetarian suggestions only")
 - No nested JSON
 - No explanations or extra text
 - Output must start with {{ and end with }}
