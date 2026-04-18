@@ -51,11 +51,7 @@ def local_llm(prompt: str) -> str:
     return '{"facts": [], "tasks": [], "constraints": []}'
 
 
-# -------------------------
-# Dummy embedding (temporary)
-# -------------------------
-def dummy_embed(text: str):
-    return np.array([len(text), sum(ord(c) for c in text) % 1000], dtype=float)
+
 
 # -------------------------
 # Transformer-based Embedding
@@ -87,7 +83,19 @@ def transformer_embed(text: str):
     return embedder.embed(text)
 
 
+MAX_TOKENS = 4096
 
+def limit_context(text: str, max_tokens=4096) -> str:
+    words = text.split()
+    limited_text = ""
+
+    for word in words:
+        temp = limited_text + " " + word
+        if len(temp) // 4 > max_tokens: 
+            break
+        limited_text = temp
+
+    return limited_text.strip()
 # -------------------------
 # Initialize Memory System
 # -------------------------
@@ -104,8 +112,11 @@ def generate_answer(query: str, context: dict) -> str:
         if v:
             formatted_context += f"\n{k.upper()}:\n{v}\n"
 
-    print("formatted_context")
-    print(formatted_context)
+    limited_context = limit_context(formatted_context, MAX_TOKENS)
+
+    print("\n--- FINAL CONTEXT SENT TO MODEL  ---\n")
+    print(limited_context)
+
 
     prompt = f"""
 You are a helpful AI assistant.
@@ -117,7 +128,7 @@ If context is insufficient, answer using general knowledge but mention limitatio
 ---
 
 CONTEXT:
-{formatted_context}
+{limited_context}
 
 ---
 
@@ -170,7 +181,7 @@ while True:
 
     memory = manager.store.get_all()
 
-    print(memory) 
+    #print(memory) 
 
     # 2. Retrieve relevant memory
     context = manager.get_context(user_input)
@@ -181,8 +192,15 @@ while True:
 
     answer = generate_answer(user_input, context)
 
-    #Count tokens
-    original_tokens = count_tokens(answer)
+    # Count tokens
+    combined_memory = " ".join(
+        [
+            " ".join(map(str, memory[key]))  # Ensure all elements are strings
+            for key in ["semantic", "episodic", "pattern", "short_term"]
+            if key in memory and memory[key]  # Check if key exists and is not empty
+        ]
+    )
+    original_tokens = count_tokens(combined_memory)
 
     # Combine context into a single string for token counting
     combined_context = " ".join(
@@ -190,9 +208,9 @@ while True:
     )
 
     compressed_tokens = count_tokens(combined_context)
-
+    limited_context = count_tokens(limit_context(combined_context, MAX_TOKENS))
     # Calculate compression ratio and token reduction
-    compression_ratio = compressed_tokens / original_tokens if original_tokens > 0 else 0
+    compression_ratio = limited_context / original_tokens if original_tokens > 0 else 0
     token_reduction = (1 - compression_ratio) * 100 if original_tokens > 0 else 0
 
     # Display the results
