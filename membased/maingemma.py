@@ -131,7 +131,7 @@ Give a clear, structured response:
 
     try:
         response = client.models.generate_content(
-            model="gemma-3-4b-it",
+            model="gemma-3-1b-it",
             contents=prompt
         )
 
@@ -148,6 +148,15 @@ print("\n==============================")
 print("     MEMORY CHATBOT STARTED   ")
 print("Type 'exit' to stop")
 print("==============================\n")
+
+from transformers import AutoTokenizer
+
+# Initialize the tokenizer
+tokenizer = AutoTokenizer.from_pretrained("sentence-transformers/all-MiniLM-L6-v2")
+
+def count_tokens(text: str) -> int:
+   
+    return len(tokenizer.encode(text, truncation=True))
 
 while True:
     user_input = input("User: ").strip()
@@ -170,8 +179,28 @@ while True:
         print(f"\n{key.upper()}:")
         print(value)
 
-    # 3. Generate response using RAG
     answer = generate_answer(user_input, context)
+
+    #Count tokens
+    original_tokens = count_tokens(answer)
+
+    # Combine context into a single string for token counting
+    combined_context = " ".join(
+        [" ".join(context[key]) for key in ["semantic", "episodic", "pattern", "short_term"] if key in context and context[key]]
+    )
+
+    compressed_tokens = count_tokens(combined_context)
+
+    # Calculate compression ratio and token reduction
+    compression_ratio = compressed_tokens / original_tokens if original_tokens > 0 else 0
+    token_reduction = (1 - compression_ratio) * 100 if original_tokens > 0 else 0
+
+    # Display the results
+    print(f"Original Tokens: {original_tokens}")
+    print(f"Compressed Tokens: {compressed_tokens}")
+    print(f"Compression Ratio: {compression_ratio:.2f}")
+    print(f"Token Reduction: {token_reduction:.2f}%")
+
 
     # 4. Output
     print("\nBot:", answer)
