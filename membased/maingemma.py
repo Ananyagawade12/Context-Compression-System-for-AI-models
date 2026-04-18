@@ -6,6 +6,8 @@ import re
 import sys
 import io
 from google import genai
+from transformers import AutoTokenizer, AutoModel
+import torch 
 
 # Fix Windows Unicode issue
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
@@ -51,11 +53,41 @@ def local_llm(prompt: str) -> str:
 def dummy_embed(text: str):
     return np.array([len(text), sum(ord(c) for c in text) % 1000], dtype=float)
 
+# -------------------------
+# Transformer-based Embedding
+# -------------------------
+class TransformerEmbedder:
+    def __init__(self, model_name="sentence-transformers/all-MiniLM-L6-v2"):
+        # Load the tokenizer and model
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+        self.model = AutoModel.from_pretrained(model_name)
+
+    def embed(self, text: str) -> np.ndarray:
+        # Tokenize the input text
+        inputs = self.tokenizer(text, return_tensors="pt", truncation=True, padding=True, max_length=512)
+
+        # Generate embeddings
+        with torch.no_grad():
+            outputs = self.model(**inputs)
+            # Use the mean pooling of the last hidden state
+            embeddings = outputs.last_hidden_state.mean(dim=1).squeeze().numpy()
+
+        return embeddings
+
+
+# Initialize the embedder
+embedder = TransformerEmbedder()
+
+# Wrapper function for embedding
+def transformer_embed(text: str):
+    return embedder.embed(text)
+
+
 
 # -------------------------
 # Initialize Memory System
 # -------------------------
-manager = MemoryManager(local_llm, dummy_embed)
+manager = MemoryManager(local_llm, transformer_embed)
 
 
 # -------------------------

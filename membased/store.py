@@ -50,12 +50,24 @@ class MemoryStore:
         self._update_pattern(normalized_input, extracted)  # Add this line
 
     def _update_pattern(self, normalized_input: str, extracted: dict):
-        # Example: detect simple patterns like repeated keywords
-        keywords = normalized_input.split()
-        for kw in keywords:
-            if kw not in self.memory.pattern.patterns:
-                self.memory.pattern.patterns.append(kw)
+        # Analyze the input for tone, emotion, or specific instructions
+        tones = ["angry", "happy", "sad", "neutral", "formal", "informal","excited","stressed","frustrated"]
+        instructions = ["shorter responses", "detailed explanation", "summarize", "elaborate", "use examples", "step-by-step", "detailed","reasoning"]
 
+        # Detect tone or emotion
+        detected_tone = next((tone for tone in tones if tone in normalized_input), None)
+        if detected_tone:
+            tone_entry = f"Tone: {detected_tone}"
+            if tone_entry not in self.memory.pattern.patterns:
+                self.memory.pattern.patterns.append(tone_entry)
+
+        # Detect specific instructions
+        detected_instruction = next((instr for instr in instructions if instr in normalized_input), None)
+        if detected_instruction:
+            instruction_entry = f"Instruction: {detected_instruction}"
+            if instruction_entry not in self.memory.pattern.patterns:
+                self.memory.pattern.patterns.append(instruction_entry)
+                
     def _update_short_term(self, normalized_input: str):
         if not self.memory.short_term.recent_turns or self.memory.short_term.recent_turns[-1] != normalized_input:
             self.memory.short_term.recent_turns.append(normalized_input)
