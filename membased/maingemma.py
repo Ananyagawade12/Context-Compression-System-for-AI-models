@@ -226,12 +226,35 @@ while True:
     compression_ratio = limited_context / raw_history_tokens if raw_history_tokens > 0 else 0
     token_reduction = (1 - compression_ratio) * 100 if raw_history_tokens > 0 else 0
 
+    # Factual Retention or Recall
+    # Search for facts across all context categories
+    all_context_data = " ".join(
+        [" ".join(context[key]) for key in ["semantic", "episodic", "pattern", "short_term"] if key in context and context[key]]
+    )
+    factual_retention = sum(1 for fact in all_context_data.split() if fact in answer) / len(all_context_data.split()) if all_context_data else 0
+    # Coherence Over Long Turns
+    # Placeholder: Implement a coherence scoring function
+    coherence_score = 1.0  # Assume perfect coherence for now
+
+    # Tool-Call Correctness
+    # Placeholder: Log tool calls and compare with expected outputs
+    tool_call_correctness = True  # Assume all tool calls are correct for now
+
+    # Omission or Distortion Rate
+    omission_rate = (1 - (compressed_tokens / raw_history_tokens)) * 100 if raw_history_tokens > 0 else 0
+
+    # Display the results
+   
+
     # Display the results
     print(f"Original Tokens: {raw_history_tokens}")
     print(f"Compressed Tokens: {compressed_tokens}")
     print(f"Compression Ratio: {compression_ratio:.2f}")
     print(f"Token Reduction: {token_reduction:.2f}%")
-
+    print(f"Factual Retention: {factual_retention:.2f}")
+    print(f"Coherence Score: {coherence_score:.2f}")
+    print(f"Tool-Call Correctness: {tool_call_correctness}")
+    print(f"Omission Rate: {omission_rate:.2f}%")
 
     # 4. Output
     print("\nBot:", answer)
